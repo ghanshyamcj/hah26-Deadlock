@@ -23,7 +23,7 @@ def parse_json(raw):
 
 def ask_gemini(text):
     from google import genai
-    client = genai.Client(api_key=config.GEMINI_KEY)
+    client = genai.Client(api_key=config.GEMINI_KEY, http_options={"timeout": 20000})
     resp = client.models.generate_content(
         model=config.GEMINI_MODEL,
         contents=f"{SYSTEM_PROMPT}\n\nMESSAGE:\n{text}",
@@ -34,7 +34,7 @@ def ask_gemini(text):
 
 def ask_groq(text):
     from groq import Groq
-    client = Groq(api_key=config.GROQ_KEY)
+    client = Groq(api_key=config.GROQ_KEY, timeout=15, max_retries=1)
     resp = client.chat.completions.create(
         model=config.GROQ_MODEL,
         messages=[{"role": "system", "content": SYSTEM_PROMPT},
@@ -74,7 +74,7 @@ def ai_scan_image(image_bytes, mime_type="image/png", errors=None):
     try:
         from google import genai
         from google.genai import types
-        client = genai.Client(api_key=config.GEMINI_KEY)
+        client = genai.Client(api_key=config.GEMINI_KEY, http_options={"timeout": 20000})
         resp = client.models.generate_content(
             model=config.GEMINI_MODEL,
             contents=[IMAGE_PROMPT, types.Part.from_bytes(data=image_bytes, mime_type=mime_type)],
