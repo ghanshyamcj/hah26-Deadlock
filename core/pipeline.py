@@ -20,3 +20,25 @@ def analyse(text):
         "ai": ai, "engine": engine, "errors": errors,
         "explanation_en": exp_en, "explanation_ar": exp_ar,
     }
+
+
+def analyse_image(image_bytes, mime_type="image/png"):
+    """Screenshot flow: Gemini reads the text -> the rule engine also checks that text -> hybrid score."""
+    from core.ai import ai_scan_image
+    errors = []
+    ai, engine = ai_scan_image(image_bytes, mime_type, errors)
+    text = (ai or {}).get("extracted_text", "")
+    r_score, r_flags = rule_scan(text) if text else (0, [])
+    final, verdict = combine(r_score, ai)
+    if ai:
+        exp_en, exp_ar = ai.get("explanation_en", ""), ai.get("explanation_ar", "")
+    else:
+        exp_en, exp_ar = ("Sorry, I couldn't read this picture. Please paste the message text instead.",
+                          "عذراً، لم أتمكن من قراءة الصورة. يرجى لصق نص الرسالة بدلاً من ذلك.")
+    return {
+        "verdict": verdict, "score": final,
+        "rule_score": r_score, "rule_flags": r_flags,
+        "ai": ai, "engine": engine, "errors": errors,
+        "explanation_en": exp_en, "explanation_ar": exp_ar,
+        "extracted_text": text,
+    }

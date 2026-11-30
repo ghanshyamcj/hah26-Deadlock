@@ -58,3 +58,29 @@ def ai_scan(text, errors=None):
     return None, "Rules only (offline)"
 
 
+
+
+IMAGE_PROMPT = SYSTEM_PROMPT + """
+The message is provided as a SCREENSHOT. First read ALL the text in the image exactly,
+and add it to the JSON as "extracted_text"."""
+
+
+def ai_scan_image(image_bytes, mime_type="image/png", errors=None):
+    """Read a screenshot with Gemini (vision) and analyse it.
+    Returns (result dict incl. 'extracted_text', engine name) or (None, reason)."""
+    errors = errors if errors is not None else []
+    if not config.GEMINI_KEY:
+        return None, "No Gemini key"
+    try:
+        from google import genai
+        from google.genai import types
+        client = genai.Client(api_key=config.GEMINI_KEY)
+        resp = client.models.generate_content(
+            model=config.GEMINI_MODEL,
+            contents=[IMAGE_PROMPT, types.Part.from_bytes(data=image_bytes, mime_type=mime_type)],
+            config={"response_mime_type": "application/json", "temperature": 0.1},
+        )
+        return parse_json(resp.text), "Gemini Vision"
+    except Exception as e:
+        errors.append(f"Gemini Vision: {e}")
+        return None, "Image reading failed"
