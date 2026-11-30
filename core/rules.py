@@ -4,7 +4,8 @@ import re
 TRUSTED_DOMAINS = {
     "rta.ae", "dubaipolice.gov.ae", "u.ae", "emiratesnbd.com", "adcb.com",
     "fab.com", "mashreq.com", "du.ae", "etisalat.ae", "eand.com",
-    "emiratespost.ae", "aramex.com", "salik.ae", "uaepass.ae",
+    "emiratespost.ae", "aramex.com", "salik.ae", "uaepass.ae", "dewa.gov.ae",
+    "amazon.ae", "noon.com",
 }
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "cutt.ly", "is.gd",
               "rb.gy", "shorturl.at", "tiny.cc", "ow.ly"}
@@ -15,17 +16,24 @@ BRANDS = ["rta", "salik", "dubaipolice", "police", "emiratesnbd", "enbd", "adcb"
 RULES = [
     # (name, regex, weight, explanation)
     ("Asks for OTP / PIN / CVV / password",
-     r"\b(otp|one[- ]time (pass)?code|pin|cvv|password|verification code)\b|رمز",
+     r"\b(send|share|reply( with)?|provide|enter|confirm|give|tell)\b[^.]{0,40}\b(otp|pin|cvv|password|verification code|code)\b"
+     r"|\b(otp|pin|cvv)\b[^.]{0,30}\b(to (reactivate|unblock|verify|activate))\b|ارسل الرمز",
      40, "Real banks and government never ask for codes by SMS or WhatsApp."),
     ("Urgency or threat",
      r"\b(urgent|immediately|within \d+ ?(hours?|hrs|minutes?)|today only|final (notice|warning)|"
-     r"suspend(ed)?|block(ed)?|deactivat\w*|expire[sd]?|legal action|arrest)\b|فورا|محظور",
+     r"suspend(ed)?|block(ed)?|deactivat\w*|expire[sd]?|legal action|arrest|impound\w*|penalt(y|ies))\b|فورا|محظور",
      20, "Scammers rush you so you don't stop and check."),
     ("Payment or fine demand",
-     r"\b(pay|payment|fine|fee|outstanding|settle|aed|dhs?|dh)\b|\b(aed|dhs?)\s?\d+|\d+\s?(aed|dhs?)\b|غرامة",
-     15, "Unexpected payment requests are the most common scam."),
+     r"\b(pay (now|immediately|today|within|to avoid|here|via (this|the) link)|recharge (now|aed|your)|settle (now|your|the)|"
+     r"unpaid|outstanding (fine|amount|balance)|pending (fine|violation|payment|traffic)|fine of|insufficient balance|"
+     r"(redelivery|delivery|customs|processing|release) fee)\b|غرامة",
+     20, "Unexpected payment requests are the most common scam."),
+    ("Job / easy-money offer",
+     r"\b(hiring|part[- ]time|work from home|earn (aed|dhs?|\$)?\s?\d+|\d+\s?(aed|dhs?)? (daily|per day|a day)|"
+     r"like (youtube|tiktok|instagram)|simple tasks?|no experience (needed|required)|telegram)\b",
+     30, "Real jobs don't pay big money for liking videos or simple online tasks."),
     ("Prize or too-good-to-be-true",
-     r"\b(congratulations|you (have )?won|winner|prize|reward|lottery|free gift|cashback)\b",
+     r"\b(congratulations|(you|number|have) won|winner|prize|reward|lottery|lucky draw|anniversary draw|free gift|cashback)\b",
      20, "You can't win a prize you never entered."),
     ("Parcel / delivery lure",
      r"\b(parcel|package|shipment|delivery)\b.*\b(held|pending|failed|address|re-?deliver|customs)\b",
@@ -44,6 +52,8 @@ def extract_domain(url):
 
 
 def domain_is_trusted(domain):
+    if domain.endswith(".gov.ae"):  # official UAE government domains
+        return True
     return any(domain == d or domain.endswith("." + d) for d in TRUSTED_DOMAINS)
 
 
@@ -52,6 +62,9 @@ def rule_scan(text):
     flags = []
     low = text.lower()
     for name, pattern, weight, why in RULES:
+        if name.startswith("Asks for OTP") and re.search(
+                r"\b(never|do not|don't|dont)\s+(share|give|tell|disclose)", low):
+            continue  # genuine OTP messages warn you NOT to share the code
         if re.search(pattern, low, re.I):
             flags.append({"flag": name, "why": why, "weight": weight})
 
@@ -75,5 +88,3 @@ def rule_scan(text):
 
     score = min(100, sum(f["weight"] for f in flags))
     return score, flags
-
-
