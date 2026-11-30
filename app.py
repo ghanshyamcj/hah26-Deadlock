@@ -5,7 +5,7 @@ Run:  streamlit run app.py
 """
 import streamlit as st
 
-from core.pipeline import analyse
+from core.pipeline import analyse, analyse_image
 from core.tts import speak
 from data.samples import SAMPLES
 
@@ -37,14 +37,23 @@ with col2:
 
 msg = st.text_area("Message", value=SAMPLES[sample], height=150,
                    placeholder="Paste the message here…")
+uploaded = st.file_uploader("📷 Or upload a screenshot of the message", type=["png", "jpg", "jpeg"])
 
 if st.button("🔍 Check this message", type="primary"):
-    if not msg.strip():
-        st.warning("Please paste a message first.")
+    if not msg.strip() and not uploaded:
+        st.warning("Please paste a message or upload a screenshot.")
         st.stop()
 
     with st.spinner("Checking…"):
-        res = analyse(msg)
+        if uploaded:
+            res = analyse_image(uploaded.getvalue(), uploaded.type)
+        else:
+            res = analyse(msg)
+    if uploaded:
+        st.image(uploaded, caption="Your screenshot", width=260)
+        if res.get("extracted_text"):
+            with st.expander("📄 Text we read from the screenshot"):
+                st.write(res["extracted_text"])
     verdict, final, ai = res["verdict"], res["score"], res["ai"]
     r_flags, r_score, engine = res["rule_flags"], res["rule_score"], res["engine"]
 
