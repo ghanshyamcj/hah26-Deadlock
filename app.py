@@ -39,6 +39,8 @@ T = {
         "upload": "📷 Or upload a screenshot of the message",
         "shot": "Your screenshot",
         "read_text": "📄 Text we read from the screenshot",
+        "unreadable": "⚠️ We couldn't read this screenshot right now, so we could NOT check it. "
+                      "Please paste the message text in the box above and try again. Until then, don't click any links.",
         "checking": "Checking…",
         "labels": {"SCAM": "Likely SCAM", "SUSPICIOUS": "Suspicious", "SAFE": "Looks safe"},
         "risk": "Risk score",
@@ -79,6 +81,8 @@ T = {
         "upload": "📷 أو ارفع لقطة شاشة للرسالة",
         "shot": "لقطة الشاشة",
         "read_text": "📄 النص الذي قرأناه من الصورة",
+        "unreadable": "⚠️ لم نتمكن من قراءة الصورة الآن، لذلك لم نفحصها. "
+                      "يرجى لصق نص الرسالة في المربع أعلاه والمحاولة مرة أخرى. وحتى ذلك الحين، لا تضغط على أي رابط.",
         "checking": "جارٍ الفحص…",
         "labels": {"SCAM": "احتيال على الأرجح", "SUSPICIOUS": "مشبوهة", "SAFE": "تبدو آمنة"},
         "risk": "درجة الخطر",
@@ -229,6 +233,11 @@ if st.button(L["button"], type="primary"):
         if res.get("extracted_text"):
             with st.expander(L["read_text"]):
                 st.write(res["extracted_text"])
+    if res["verdict"] == "UNKNOWN":
+        st.error(L["unreadable"])
+        with st.expander(L["judges"]):
+            st.caption("Image reading failed: " + " | ".join(res["errors"]))
+        st.stop()
     verdict, final, ai = res["verdict"], res["score"], res["ai"]
     r_flags, r_score, engine = res["rule_flags"], res["rule_score"], res["engine"]
 

@@ -17,3 +17,4 @@ GROQ_KEY = get_secret("GROQ_API_KEY")
 # Copy the exact current model ID from Google AI Studio / Groq console.
 GEMINI_MODEL = get_secret("GEMINI_MODEL", "gemini-flash-latest")
 GROQ_MODEL = get_secret("GROQ_MODEL", "llama-3.3-70b-versatile")
+GEMINI_VISION_FALLBACK = get_secret("GEMINI_VISION_FALLBACK", "gemini-3.5-flash-lite")
