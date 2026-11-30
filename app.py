@@ -39,6 +39,8 @@ T = {
         "upload": "📷 Or upload a screenshot of the message",
         "shot": "Your screenshot",
         "read_text": "📄 Text we read from the screenshot",
+        "both": "Please use only ONE: paste the text OR upload a screenshot. "
+                "Clear the text box (choose “— choose a sample —”) or remove the screenshot, then check again.",
         "unreadable": "⚠️ We couldn't read this screenshot right now, so we could NOT check it. "
                       "Please paste the message text in the box above and try again. Until then, don't click any links.",
         "checking": "Checking…",
@@ -81,6 +83,8 @@ T = {
         "upload": "📷 أو ارفع لقطة شاشة للرسالة",
         "shot": "لقطة الشاشة",
         "read_text": "📄 النص الذي قرأناه من الصورة",
+        "both": "يرجى استخدام طريقة واحدة فقط: الصق النص أو ارفع لقطة شاشة. "
+                "امسح مربع النص أو احذف الصورة، ثم تحقق مرة أخرى.",
         "unreadable": "⚠️ لم نتمكن من قراءة الصورة الآن، لذلك لم نفحصها. "
                       "يرجى لصق نص الرسالة في المربع أعلاه والمحاولة مرة أخرى. وحتى ذلك الحين، لا تضغط على أي رابط.",
         "checking": "جارٍ الفحص…",
@@ -220,6 +224,9 @@ if st.button(L["button"], type="primary"):
 
     if not msg.strip() and not uploaded:
         st.warning(L["empty"])
+        st.stop()
+    if msg.strip() and uploaded:
+        st.warning("⚠️ " + L["both"])
         st.stop()
 
     with st.spinner(L["checking"]):
