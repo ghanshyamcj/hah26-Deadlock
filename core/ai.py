@@ -65,22 +65,44 @@ The message is provided as a SCREENSHOT. First read ALL the text in the image ex
 and add it to the JSON as "extracted_text"."""
 
 
+def _shrink_image(image_bytes, max_side=1280):
+    """Resize big phone screenshots so Gemini answers faster. Returns (bytes, mime)."""
+    try:
+        import io
+        from PIL import Image
+        img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        img.thumbnail((max_side, max_side))
+        out = io.BytesIO()
+        img.save(out, format="JPEG", quality=85)
+        return out.getvalue(), "image/jpeg"
+    except Exception:
+        return image_bytes, None
+
+
 def ai_scan_image(image_bytes, mime_type="image/png", errors=None):
     """Read a screenshot with Gemini (vision) and analyse it.
+    Tries the main model, then a lighter vision model.
     Returns (result dict incl. 'extracted_text', engine name) or (None, reason)."""
     errors = errors if errors is not None else []
     if not config.GEMINI_KEY:
         return None, "No Gemini key"
-    try:
-        from google import genai
-        from google.genai import types
-        client = genai.Client(api_key=config.GEMINI_KEY, http_options={"timeout": 20000})
-        resp = client.models.generate_content(
-            model=config.GEMINI_MODEL,
-            contents=[IMAGE_PROMPT, types.Part.from_bytes(data=image_bytes, mime_type=mime_type)],
-            config={"response_mime_type": "application/json", "temperature": 0.1},
-        )
-        return parse_json(resp.text), "Gemini Vision"
-    except Exception as e:
-        errors.append(f"Gemini Vision: {e}")
-        return None, "Image reading failed"
+    small, small_mime = _shrink_image(image_bytes)
+    if small_mime:
+        image_bytes, mime_type = small, small_mime
+    from google import genai
+    from google.genai import types
+    client = genai.Client(api_key=config.GEMINI_KEY, http_options={"timeout": 45000})
+    models = [config.GEMINI_MODEL]
+    if config.GEMINI_VISION_FALLBACK and config.GEMINI_VISION_FALLBACK not in models:
+        models.append(config.GEMINI_VISION_FALLBACK)
+    for model in models:
+        try:
+            resp = client.models.generate_content(
+                model=model,
+                contents=[IMAGE_PROMPT, types.Part.from_bytes(data=image_bytes, mime_type=mime_type)],
+                config={"response_mime_type": "application/json", "temperature": 0.1},
+            )
+            return parse_json(resp.text), f"Gemini Vision ({model})"
+        except Exception as e:
+            errors.append(f"Gemini Vision {model}: {e}")
+    return None, "Image reading failed"
