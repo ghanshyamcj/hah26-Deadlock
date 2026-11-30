@@ -17,29 +17,32 @@ RULES = [
     # (name, regex, weight, explanation)
     ("Asks for OTP / PIN / CVV / password",
      r"\b(send|share|reply( with)?|provide|enter|confirm|give|tell)\b[^.]{0,40}\b(otp|pin|cvv|password|verification code|code)\b"
-     r"|\b(otp|pin|cvv)\b[^.]{0,30}\b(to (reactivate|unblock|verify|activate))\b|ارسل الرمز",
+     r"|\b(otp|pin|cvv)\b[^.]{0,30}\b(to (reactivate|unblock|verify|activate))\b|ارسل الرمز|أرسل الرمز|رمز التحقق|الرقم السري",
      40, "Real banks and government never ask for codes by SMS or WhatsApp."),
     ("Urgency or threat",
      r"\b(urgent|immediately|within \d+ ?(hours?|hrs|minutes?)|today only|final (notice|warning)|"
-     r"suspend(ed)?|block(ed)?|deactivat\w*|expire[sd]?|legal action|arrest|impound\w*|penalt(y|ies))\b|فورا|محظور",
+     r"suspend(ed)?|block(ed)?|deactivat\w*|expire[sd]?|legal action|arrest|impound\w*|penalt(y|ies))\b|فورا|فوراً|محظور|تعليق|تم حظر|تجنب الغرامة|خلال 24 ساعة",
      20, "Scammers rush you so you don't stop and check."),
     ("Payment or fine demand",
      r"\b(pay (now|immediately|today|within|to avoid|here|via (this|the) link)|recharge (now|aed|your)|settle (now|your|the)|"
-     r"unpaid|outstanding (fine|amount|balance)|pending (fine|violation|payment|traffic)|fine of|insufficient balance|"
-     r"(redelivery|delivery|customs|processing|release) fee)\b|غرامة",
+     r"unpaid|failed to pay|complete (the |your )?payment|outstanding (fine|amount|balance)|pending (fine|violation|payment|traffic)|fine of|insufficient balance|"
+     r"(redelivery|delivery|customs|processing|release) fee)\b|غرامة|يرجى الدفع|ادفع الآن|مخالفة",
      20, "Unexpected payment requests are the most common scam."),
+    ("Pushes you to click a link",
+     r"\b(click (the |this )?link|tap (the |this )?link|click here)\b|اضغط على الرابط|عبر الرابط|من خلال الرابط|الرابط التالي",
+     15, "Scammers need you to open their fake page."),
     ("Job / easy-money offer",
      r"\b(hiring|part[- ]time|work from home|earn (aed|dhs?|\$)?\s?\d+|\d+\s?(aed|dhs?)? (daily|per day|a day)|"
      r"like (youtube|tiktok|instagram)|simple tasks?|no experience (needed|required)|telegram)\b",
      30, "Real jobs don't pay big money for liking videos or simple online tasks."),
     ("Prize or too-good-to-be-true",
-     r"\b(congratulations|(you|number|have) won|winner|prize|reward|lottery|lucky draw|anniversary draw|free gift|cashback)\b",
+     r"\b(congratulations|(you|number|have) won|winner|prize|reward|lottery|lucky draw|anniversary draw|free gift|cashback)\b|تهانينا|ربحت|جائزة",
      20, "You can't win a prize you never entered."),
     ("Parcel / delivery lure",
      r"\b(parcel|package|shipment|delivery)\b.*\b(held|pending|failed|address|re-?deliver|customs)\b",
      15, "Fake 'parcel held' messages are a classic UAE scam."),
     ("Requests personal data",
-     r"\b(emirates id|eid|passport|card (number|details)|bank details|iban|update your (details|info))\b",
+     r"\b(emirates id|eid|passport|card (number|details)|bank details|iban|update your (details|info))\b|تحديث بياناتك|رقم الهوية|بيانات البطاقة",
      20, "Never share ID or card details through a link."),
 ]
 
@@ -88,3 +91,5 @@ def rule_scan(text):
 
     score = min(100, sum(f["weight"] for f in flags))
     return score, flags
+
+
